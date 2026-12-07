@@ -1,8 +1,164 @@
+function setRouteCategoryFilter(category) {
+    appState.routeCategoryFilter = category;
+    document.querySelectorAll('.route-cat-btn').forEach(btn => {
+        const active = btn.dataset.cat === category;
+        btn.className = active
+            ? 'route-cat-btn px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold shrink-0'
+            : 'route-cat-btn px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0';
+    });
+    renderSavedRoutesView();
+}
+
+function setRouteSortOrder(sortOrder) {
+    appState.routeSortOrder = sortOrder;
+    renderSavedRoutesView();
+}
+
+function sortRoutesList(routes) {
+    const copy = [...routes];
+    const order = appState.routeSortOrder || 'default';
+    if (order === 'dist_asc') {
+        copy.sort((a, b) => a.distanceKm - b.distanceKm);
+    } else if (order === 'dist_desc') {
+        copy.sort((a, b) => b.distanceKm - a.distanceKm);
+    } else if (order === 'name_asc') {
+        copy.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }
+    return copy;
+}
+
+function renderSavedRoutesView() {
+    const savedSectionEl = document.getElementById('savedRoutesSection');
+    const sampleSectionEl = document.getElementById('sampleRoutesSection');
+    const savedListEl = document.getElementById('savedRoutesList');
+    const sampleListEl = document.getElementById('sampleRoutesList');
+    const savedBadgeEl = document.getElementById('savedRoutesCountBadge');
+    const sampleBadgeEl = document.getElementById('sampleRoutesCountBadge');
+
+    const userRoutes = appState.savedRoutes || [];
+    const sampleRoutes = appState.sampleRoutes && appState.sampleRoutes.length > 0
+        ? appState.sampleRoutes
+        : generateSampleRoutes();
+
+    if (savedBadgeEl) savedBadgeEl.textContent = String(userRoutes.length);
+    if (sampleBadgeEl) sampleBadgeEl.textContent = String(sampleRoutes.length);
+
+    const allFilterCount = document.getElementById('allRoutesFilterCount');
+    const savedFilterCount = document.getElementById('savedRoutesFilterCount');
+    const sampleFilterCount = document.getElementById('sampleRoutesFilterCount');
+    if (allFilterCount) allFilterCount.textContent = String(userRoutes.length + sampleRoutes.length);
+    if (savedFilterCount) savedFilterCount.textContent = String(userRoutes.length);
+    if (sampleFilterCount) sampleFilterCount.textContent = String(sampleRoutes.length);
+
+    const filter = appState.routeCategoryFilter || 'all';
+    if (savedSectionEl) {
+        savedSectionEl.classList.toggle('hidden', filter === 'sample');
+    }
+    if (sampleSectionEl) {
+        sampleSectionEl.classList.toggle('hidden', filter === 'saved');
+    }
+
+    const sortedUserRoutes = sortRoutesList(userRoutes);
+    const sortedSampleRoutes = sortRoutesList(sampleRoutes);
+
+    if (sortedUserRoutes.length === 0) {
+        savedListEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 text-center border border-slate-200/70 space-y-1.5">
+                <div class="text-2xl">⭐</div>
+                <h3 class="text-sm font-bold text-slate-900">No saved routes yet</h3>
+                <p class="text-xs text-slate-500">Draw a route on the Map tab and tap <strong>Save Route</strong>, or tap <strong>+ Save Copy</strong> on any sample route.</p>
+            </div>
+        `;
+    } else {
+        savedListEl.innerHTML = sortedUserRoutes.map(rt => renderRouteCardHtml(rt, false)).join('');
+    }
+
+    sampleListEl.innerHTML = sortedSampleRoutes.map(rt => renderRouteCardHtml(rt, true)).join('');
+}
+
+function renderRouteCardHtml(rt, isSample) {
+    const modeLabel = rt.mode === 'snap' ? '🧭 Snap' : '✏️ Freehand';
+    const categoryTag = isSample
+        ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">SAMPLE</span>`
+        : `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 text-[10px] font-bold">SAVED</span>`;
+
+    const actionButtonsHtml = isSample
+        ? `
+            <button type="button" onclick="cloneSampleToSavedRoutes('${rt.id}')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 min-h-[40px]">
+                + Save Copy
+            </button>
+            <button type="button" onclick="loadSavedRouteById('${rt.id}', true)" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold active:scale-95 min-h-[40px]">
+                Load onto Map
+            </button>
+        `
+        : `
+            <button type="button" onclick="deleteSavedRoute('${rt.id}')" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold active:scale-95 min-h-[40px]">
+                Delete
+            </button>
+            <button type="button" onclick="loadSavedRouteById('${rt.id}', false)" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold active:scale-95 min-h-[40px]">
+                Load onto Map
+            </button>
+        `;
+
+    return `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-1.5">
+                        ${categoryTag}
+                        <span class="text-[11px] font-semibold text-slate-400">${modeLabel}</span>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(rt.name)}</h3>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-brand-light text-brand text-xs font-extrabold tabular-nums shrink-0">${rt.distanceKm.toFixed(2)} km</span>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+                ${actionButtonsHtml}
+            </div>
+        </div>
+    `;
+}
+
+function loadSavedRouteById(routeId, isSample = false) {
+    const sourceList = isSample ? appState.sampleRoutes : appState.savedRoutes;
+    const rt = sourceList.find(r => r.id === routeId);
+    if (!rt) return;
+    if (rt.mode) setRoutingMode(rt.mode, true);
+    loadWaypointsOntoMap(rt.waypoints, rt.name);
+}
+
+function cloneSampleToSavedRoutes(sampleId) {
+    const sample = appState.sampleRoutes.find(r => r.id === sampleId);
+    if (!sample) return;
+    const copiedRoute = {
+        id: 'route-' + Date.now(),
+        isSample: false,
+        name: `${sample.name} (Saved)`,
+        distanceKm: sample.distanceKm,
+        mode: sample.mode || 'freehand',
+        waypoints: sample.waypoints.map(pt => [pt[0], pt[1]])
+    };
+    appState.savedRoutes.unshift(copiedRoute);
+    persistRoutesLocal();
+    renderSavedRoutesView();
+    showToast('Added to Saved Routes', '⭐');
+    scheduleAutoDriveUpdate('Saved route added');
+}
+
+function deleteSavedRoute(routeId) {
+    appState.savedRoutes = appState.savedRoutes.filter(r => r.id !== routeId);
+    persistRoutesLocal();
+    renderSavedRoutesView();
+    showToast('Saved route removed', '🗑️');
+    scheduleAutoDriveUpdate('Saved route deleted');
+}
+
 function openSaveTemplateModal() {
     if (appState.waypoints.length < 2) return;
     document.getElementById('templateDistPreview').textContent = `${appState.totalDistanceKm.toFixed(2)} km`;
     document.getElementById('templateNameInput').value = document.getElementById('inputTitle').value.trim();
     document.getElementById('saveTemplateModal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('templateNameInput').focus(), 100);
 }
 
 function closeSaveTemplateModal() {
@@ -10,90 +166,44 @@ function closeSaveTemplateModal() {
 }
 
 function confirmSaveTemplate() {
-    const name = document.getElementById('templateNameInput').value.trim() || `Saved Route (${appState.totalDistanceKm.toFixed(2)} km)`;
-    const template = {
+    const nameInput = document.getElementById('templateNameInput').value.trim();
+    const routeName = nameInput || `${appState.totalDistanceKm.toFixed(2)} km Route`;
+
+    const newRoute = {
         id: 'route-' + Date.now(),
-        name,
+        isSample: false,
+        name: routeName,
         distanceKm: Number(appState.totalDistanceKm.toFixed(2)),
         mode: appState.routingMode,
         waypoints: appState.waypoints.map(w => [w.lat, w.lng])
     };
 
-    appState.savedRoutes.unshift(template);
+    appState.savedRoutes.unshift(newRoute);
     persistRoutesLocal();
     closeSaveTemplateModal();
     renderSavedRoutesView();
-    showToast('Route saved to templates!', '⭐');
-    scheduleAutoDriveUpdate('Route saved');
+    showToast('Saved to Saved Routes!', '⭐');
+    scheduleAutoDriveUpdate('Saved route created');
 }
 
-function renderSavedRoutesView() {
-    const container = document.getElementById('savedRoutesList');
-    if (appState.savedRoutes.length === 0) {
-        container.innerHTML = `
-            <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/70 space-y-2">
-                <div class="text-3xl">🗺️</div>
-                <h3 class="font-bold text-slate-900">No saved routes yet</h3>
-                <p class="text-xs text-slate-500">Draw a path on the map and tap "Save Route" to keep your favorites here.</p>
-            </div>
-        `;
-        return;
-    }
-
-    container.innerHTML = appState.savedRoutes.map(rt => `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-md bg-brand-light text-brand text-xs font-extrabold tabular-nums">${rt.distanceKm.toFixed(2)} km</span>
-                    <span class="text-[11px] font-semibold text-slate-400">${rt.waypoints.length} points</span>
-                </div>
-                <h3 class="text-base font-extrabold text-slate-900 truncate mt-1">${escapeHtml(rt.name)}</h3>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <button onclick="deleteSavedRoute('${rt.id}')" title="Delete Route" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-500 hover:text-rose-600 flex items-center justify-center active:scale-95">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                </button>
-                <button onclick="loadSavedRoute('${rt.id}')" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs active:scale-95 min-h-[42px]">
-                    Load Map
-                </button>
-            </div>
-        </div>
-    `).join('');
-}
-
-function deleteSavedRoute(routeId) {
-    appState.savedRoutes = appState.savedRoutes.filter(r => r.id !== routeId);
-    persistRoutesLocal();
-    renderSavedRoutesView();
-    showToast('Template deleted', '🗑️');
-    scheduleAutoDriveUpdate('Route deleted');
-}
-
-function loadSavedRoute(routeId) {
-    const rt = appState.savedRoutes.find(r => r.id === routeId);
-    if (!rt) return;
-    if (rt.mode) setRoutingMode(rt.mode);
-    loadWaypointsOntoMap(rt.waypoints, rt.name);
-}
-
-async function loadWaypointsOntoMap(wpCoords, title = '') {
-    if (!wpCoords || wpCoords.length === 0) return;
+async function loadWaypointsOntoMap(waypointsArr, titleText = '') {
+    if (!waypointsArr || waypointsArr.length === 0) return;
 
     switchTab('map');
     clearRoute(true);
-    if (title) document.getElementById('inputTitle').value = title;
 
-    for (let i = 0; i < wpCoords.length; i++) {
-        await addWaypoint(wpCoords[i][0], wpCoords[i][1]);
+    if (titleText) {
+        document.getElementById('inputTitle').value = titleText;
     }
 
-    if (appState.segments.length > 0) {
-        const group = L.featureGroup(appState.segments.map(s => s.polyline));
-        appState.map.fitBounds(group.getBounds(), { padding: [70, 70] });
-    } else if (appState.waypoints.length === 1) {
-        appState.map.setView([appState.waypoints[0].lat, appState.waypoints[0].lng], 16);
+    for (let i = 0; i < waypointsArr.length; i++) {
+        await addWaypoint(waypointsArr[i][0], waypointsArr[i][1]);
     }
 
-    toggleLogSheet(true);
-    showToast('Route loaded! Enter your time to log', '📍');
+    const bounds = L.latLngBounds(waypointsArr);
+    if (bounds.isValid()) {
+        appState.map.fitBounds(bounds, { padding: [50, 50] });
+    }
+
+    showToast(`Loaded "${titleText || 'route'}" onto map`, '🗺️');
 }

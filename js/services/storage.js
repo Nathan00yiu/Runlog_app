@@ -79,6 +79,71 @@ function generateSampleRuns() {
                 [22.3095, 114.2128],
                 [22.3065, 114.2155]
             ]
+        },
+        {
+            id: 'sample-past-4',
+            isSample: true,
+            title: 'Kowloon Tsai Park Aerobic Base',
+            date: daysAgo(12),
+            distanceKm: 7.80,
+            durationSec: 2570,
+            paceSecPerKm: 329,
+            effort: 'Easy',
+            notes: 'Steady past aerobic run around Kowloon City & Kowloon Tsai.',
+            waypoints: [
+                [22.3335, 114.1855],
+                [22.3358, 114.1882],
+                [22.3318, 114.1895],
+                [22.3335, 114.1855]
+            ],
+            pathCoords: [
+                [22.3335, 114.1855],
+                [22.3358, 114.1882],
+                [22.3318, 114.1895],
+                [22.3335, 114.1855]
+            ]
+        },
+        {
+            id: 'sample-past-5',
+            isSample: true,
+            title: 'Shing Mun River 10K Progression',
+            date: daysAgo(21),
+            distanceKm: 10.05,
+            durationSec: 3120,
+            paceSecPerKm: 310,
+            effort: 'Tempo',
+            notes: 'Past 10K progression finishing strong in the final 3 km.',
+            waypoints: [
+                [22.3822, 114.1875],
+                [22.3865, 114.1912],
+                [22.3912, 114.1948]
+            ],
+            pathCoords: [
+                [22.3822, 114.1875],
+                [22.3865, 114.1912],
+                [22.3912, 114.1948]
+            ]
+        },
+        {
+            id: 'sample-past-6',
+            isSample: true,
+            title: 'Bowen Road Fitness Trail Out-and-Back',
+            date: daysAgo(35),
+            distanceKm: 8.60,
+            durationSec: 3095,
+            paceSecPerKm: 360,
+            effort: 'Hard',
+            notes: 'Past hill-undulating trail effort above Mid-Levels.',
+            waypoints: [
+                [22.2738, 114.1615],
+                [22.2725, 114.1695],
+                [22.2715, 114.1775]
+            ],
+            pathCoords: [
+                [22.2738, 114.1615],
+                [22.2725, 114.1695],
+                [22.2715, 114.1775]
+            ]
         }
     ];
 }
@@ -86,7 +151,8 @@ function generateSampleRuns() {
 function generateSampleRoutes() {
     return [
         {
-            id: 'route-hk-1',
+            id: 'sample-route-1',
+            isSample: true,
             name: 'Tsim Sha Tsui to Hung Hom Promenade',
             distanceKm: 3.45,
             mode: 'freehand',
@@ -98,7 +164,8 @@ function generateSampleRoutes() {
             ]
         },
         {
-            id: 'route-hk-2',
+            id: 'sample-route-2',
+            isSample: true,
             name: 'Kowloon Park Morning Loop',
             distanceKm: 1.85,
             mode: 'freehand',
@@ -108,6 +175,109 @@ function generateSampleRoutes() {
                 [22.2991, 114.1693],
                 [22.2989, 114.1714],
                 [22.3016, 114.1705]
+            ]
+        },
+        {
+            id: 'sample-route-3',
+            isSample: true,
+            name: 'Kai Tak Sports Park & Runway Waterfront',
+            distanceKm: 5.20,
+            mode: 'freehand',
+            waypoints: [
+                [22.3302, 114.1985],
+                [22.3235, 114.2038],
+                [22.3145, 114.2088],
+                [22.3065, 114.2155]
+            ]
+        },
+        {
+            id: 'sample-route-4',
+            isSample: true,
+            name: 'West Kowloon Cultural District Harbour 5K',
+            distanceKm: 5.05,
+            mode: 'freehand',
+            waypoints: [
+                [22.3012, 114.1565],
+                [22.2998, 114.1615],
+                [22.2968, 114.1678],
+                [22.3012, 114.1565]
+            ]
+        },
+        {
+            id: 'sample-route-5',
+            isSample: true,
+            name: 'Kowloon Tsai Park & Broadcast Drive Loop',
+            distanceKm: 2.65,
+            mode: 'freehand',
+            waypoints: [
+                [22.3335, 114.1855],
+                [22.3362, 114.1878],
+                [22.3320, 114.1892],
+                [22.3335, 114.1855]
+            ]
+        },
+        {
+            id: 'sample-route-6',
+            isSample: true,
+            name: 'Happy Valley Racecourse Outer Track',
+            distanceKm: 3.80,
+            mode: 'freehand',
+            waypoints: [
+                [22.2736, 114.1812],
+                [22.2756, 114.1838],
+                [22.2718, 114.1854],
+                [22.2702, 114.1822],
+                [22.2736, 114.1812]
+            ]
+        },
+        {
+            id: 'sample-route-7',
+            isSample: true,
+            name: 'Wan Chai to Causeway Bay Harbourfront',
+            distanceKm: 4.10,
+            mode: 'freehand',
+            waypoints: [
+                [22.2818, 114.1735],
+                [22.2826, 114.1795],
+                [22.2838, 114.1855],
+                [22.2825, 114.1915]
+            ]
+        },
+        {
+            id: 'sample-route-8',
+            isSample: true,
+            name: 'Shing Mun River Flat Tempo Stretch',
+            distanceKm: 6.50,
+            mode: 'freehand',
+            waypoints: [
+                [22.3820, 114.1872],
+                [22.3868, 114.1910],
+                [22.3915, 114.1945],
+                [22.3962, 114.1982]
+            ]
+        },
+        {
+            id: 'sample-route-9',
+            isSample: true,
+            name: 'Ma On Shan Waterfront Promenade',
+            distanceKm: 7.20,
+            mode: 'freehand',
+            waypoints: [
+                [22.4235, 114.2315],
+                [22.4272, 114.2368],
+                [22.4310, 114.2425]
+            ]
+        },
+        {
+            id: 'sample-route-10',
+            isSample: true,
+            name: 'Bowen Road Scenic Trail Out-and-Back',
+            distanceKm: 8.40,
+            mode: 'freehand',
+            waypoints: [
+                [22.2738, 114.1615],
+                [22.2726, 114.1695],
+                [22.2716, 114.1775]
             ]
         }
     ];
@@ -120,12 +290,22 @@ function loadStorageData() {
         appState.cartoApiKey = (localStorage.getItem(STORAGE_CARTO_KEY) || '').trim();
         appState.googleClientId = (localStorage.getItem(STORAGE_GOOGLE_CLIENT_ID) || '').trim();
 
+        // Inside loadStorageData():
+        const savedGoal = parseFloat(localStorage.getItem(STORAGE_WEEKLY_GOAL_KEY));
+        appState.weeklyGoalKm = (!isNaN(savedGoal) && savedGoal > 0) ? savedGoal : DEFAULT_WEEKLY_GOAL_KM;
+
+        function persistWeeklyGoalLocal() {
+            localStorage.setItem(STORAGE_WEEKLY_GOAL_KEY, String(appState.weeklyGoalKm));
+        }
+
         const savedAutoSync = localStorage.getItem(STORAGE_AUTO_SYNC);
         appState.autoSyncEnabled = savedAutoSync === null ? true : savedAutoSync === 'true';
 
         const savedStyle = localStorage.getItem(STORAGE_MAP_STYLE);
         appState.currentMapStyle = CARTO_STYLES[savedStyle] ? savedStyle : 'voyager';
         appState.pendingMapStyle = appState.currentMapStyle;
+
+        appState.sampleRoutes = generateSampleRoutes();
 
         if (rawRuns === null) {
             appState.runs = generateSampleRuns();
@@ -135,15 +315,18 @@ function loadStorageData() {
         }
 
         if (rawRoutes === null) {
-            appState.savedRoutes = generateSampleRoutes();
+            appState.savedRoutes = [];
             localStorage.setItem(STORAGE_ROUTES_KEY, JSON.stringify(appState.savedRoutes));
         } else {
-            appState.savedRoutes = JSON.parse(rawRoutes) || [];
+            const parsedRoutes = JSON.parse(rawRoutes) || [];
+            // Keep user-created saved routes separate from sample routes
+            appState.savedRoutes = parsedRoutes.filter(r => !r.isSample);
         }
     } catch (e) {
         console.error('Error loading localStorage:', e);
         appState.runs = [];
         appState.savedRoutes = [];
+        appState.sampleRoutes = generateSampleRoutes();
     }
 }
 
@@ -153,4 +336,8 @@ function persistRunsLocal() {
 
 function persistRoutesLocal() {
     localStorage.setItem(STORAGE_ROUTES_KEY, JSON.stringify(appState.savedRoutes));
+}
+
+function persistWeeklyGoalLocal() {
+    localStorage.setItem(STORAGE_WEEKLY_GOAL_KEY, String(appState.weeklyGoalKm));
 }

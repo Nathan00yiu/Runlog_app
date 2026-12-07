@@ -1,3 +1,90 @@
+function setEffortFilter(filterName) {
+    appState.effortFilter = filterName;
+    document.querySelectorAll('.effort-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === filterName;
+        btn.className = active
+            ? 'effort-filter-btn px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold shrink-0'
+            : 'effort-filter-btn px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-xs font-bold shrink-0';
+    });
+    renderHistoryView();
+}
+
+function editWeeklyGoal() {
+    const input = prompt('Enter weekly distance goal in km (e.g., 21.1):', String(appState.weeklyGoalKm));
+    if (input === null) return;
+    const parsed = parseFloat(input);
+    if (isNaN(parsed) || parsed <= 0 || parsed > 500) {
+        showToast('Enter a valid distance between 0.1 and 500 km', '⚠️');
+        return;
+    }
+    appState.weeklyGoalKm = Number(parsed.toFixed(1));
+    persistWeeklyGoalLocal();
+    renderHistoryView();
+    showToast(`Weekly goal updated to ${appState.weeklyGoalKm} km`, '🎯');
+}
+
+function getLocalDateKey(daysOffset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() - daysOffset);
+    const offset = d.getTimezoneOffset();
+    return new Date(d.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
+}
+
+function renderPastActivityHistory(sortedRuns) {
+    const countBadge = document.getElementById('pastHistoryCountBadge');
+    const monthlyEl = document.getElementById('pastMonthlySummary');
+    const listEl = document.getElementById('pastRunsHistoryList');
+    if (!countBadge || !monthlyEl || !listEl) return;
+
+    const sevenDaysAgoIso = getLocalDateKey(6);
+    const pastRuns = sortedRuns.filter(r => r.date < sevenDaysAgoIso);
+
+    countBadge.textContent = `${pastRuns.length} past ${pastRuns.length === 1 ? 'run' : 'runs'}`;
+
+    if (pastRuns.length === 0) {
+        monthlyEl.innerHTML = '';
+        listEl.innerHTML = `<p class="text-xs text-slate-500 py-1">No past runs older than 7 days yet. Runs you log will build your past history over time.</p>`;
+        return;
+    }
+
+    const monthMap = new Map();
+    pastRuns.forEach(run => {
+        const monthKey = (run.date || '').slice(0, 7) || 'Unknown';
+        const existing = monthMap.get(monthKey) || { key: monthKey, dist: 0, count: 0 };
+        existing.dist += Number(run.distanceKm || 0);
+        existing.count += 1;
+        monthMap.set(monthKey, existing);
+    });
+
+    const monthsArr = Array.from(monthMap.values()).sort((a, b) => b.key.localeCompare(a.key));
+    monthlyEl.innerHTML = monthsArr.map(m => {
+        let label = m.key;
+        if (/^\d{4}-\d{2}$/.test(m.key)) {
+            const [y, mo] = m.key.split('-').map(Number);
+            label = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        }
+        return `
+            <div class="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 shrink-0">
+                <div class="text-[10px] font-bold uppercase text-slate-400">${label}</div>
+                <div class="text-xs font-extrabold text-slate-900 tabular-nums mt-0.5">${m.dist.toFixed(1)} km <span class="font-semibold text-slate-500">(${m.count})</span></div>
+            </div>
+        `;
+    }).join('');
+
+    listEl.innerHTML = pastRuns.slice(0, 5).map(run => `
+        <div onclick="openRunDetailModal('${run.id}')" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/60 cursor-pointer transition-colors">
+            <div class="min-w-0">
+                <div class="text-[11px] font-semibold text-slate-400">${formatPrettyDate(run.date)}</div>
+                <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(run.title)}</div>
+            </div>
+            <div class="text-right shrink-0">
+                <div class="text-xs font-extrabold text-slate-900 tabular-nums">${run.distanceKm.toFixed(2)} km</div>
+                <div class="text-[10px] font-bold text-brand tabular-nums">${formatPace(run.paceSecPerKm)} /km</div>
+            </div>
+        </div>
+    `).join('');
+}
+
 function renderHistoryView() {
     const sortedRuns = [...appState.runs].sort((a, b) => new Date(b.date) - new Date(a.date));
 
@@ -9,26 +96,39 @@ function renderHistoryView() {
     document.getElementById('statTotalRuns').textContent = sortedRuns.length;
     document.getElementById('statAvgPace').textContent = formatPace(avgPaceSec);
 
+    const goalBadge = document.getElementById('weeklyGoalBadge');
+    if (goalBadge) goalBadge.textContent = `Goal: ${appState.weeklyGoalKm} km`;
+
     const hasSamples = sortedRuns.some(r => r.isSample);
     const sampleBadge = document.getElementById('sampleBadge');
     if (hasSamples) sampleBadge.classList.remove('hidden');
     else sampleBadge.classList.add('hidden');
 
     renderWeeklyChart(sortedRuns);
+    renderPastActivityHistory(sortedRuns);
+
+    const searchQuery = (document.getElementById('runSearchInput')?.value || '').trim().toLowerCase();
+    const filteredRuns = sortedRuns.filter(run => {
+        const matchesEffort = appState.effortFilter === 'All' || (run.effort || 'Easy') === appState.effortFilter;
+        if (!matchesEffort) return false;
+        if (!searchQuery) return true;
+        const haystack = `${run.title || ''} ${run.notes || ''}`.toLowerCase();
+        return haystack.includes(searchQuery);
+    });
 
     const listEl = document.getElementById('runsList');
-    if (sortedRuns.length === 0) {
+    if (filteredRuns.length === 0) {
         listEl.innerHTML = `
             <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/70 space-y-2">
                 <div class="text-3xl">👟</div>
-                <h3 class="font-bold text-slate-900">No runs logged yet</h3>
-                <p class="text-xs text-slate-500">Tap "Map & Log" below to trace your first route.</p>
+                <h3 class="font-bold text-slate-900">No matching runs</h3>
+                <p class="text-xs text-slate-500">Try clearing your search or effort filter, or log a new run on Map.</p>
             </div>
         `;
         return;
     }
 
-    listEl.innerHTML = sortedRuns.map(run => {
+    listEl.innerHTML = filteredRuns.map(run => {
         const effortBadge = getEffortBadgeHtml(run.effort);
         const sampleTag = run.isSample ? `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[10px] font-bold">SAMPLE</span>` : '';
         return `
@@ -85,7 +185,8 @@ function renderWeeklyChart(sortedRuns) {
     const maxDay = Math.max(...days.map(d => d.dist), 5);
 
     document.getElementById('weeklySubtotalText').textContent = `${weekTotal.toFixed(2)} km logged in last 7 days`;
-    const pct = Math.min(100, Math.round((weekTotal / WEEKLY_GOAL_KM) * 100));
+    const goalTarget = appState.weeklyGoalKm > 0 ? appState.weeklyGoalKm : DEFAULT_WEEKLY_GOAL_KM;
+    const pct = Math.min(100, Math.round((weekTotal / goalTarget) * 100));
     document.getElementById('goalPercentText').textContent = `${pct}%`;
     document.getElementById('goalProgressBar').style.width = `${pct}%`;
 
@@ -194,6 +295,7 @@ function exportData() {
     const payload = {
         app: 'RunLog',
         exportedAt: new Date().toISOString(),
+        weeklyGoalKm: appState.weeklyGoalKm,
         runs: appState.runs,
         savedRoutes: appState.savedRoutes
     };
@@ -222,8 +324,12 @@ function importData(event) {
                 persistRunsLocal();
             }
             if (Array.isArray(parsed.savedRoutes)) {
-                appState.savedRoutes = parsed.savedRoutes;
+                appState.savedRoutes = parsed.savedRoutes.filter(r => !r.isSample);
                 persistRoutesLocal();
+            }
+            if (typeof parsed.weeklyGoalKm === 'number' && parsed.weeklyGoalKm > 0) {
+                appState.weeklyGoalKm = parsed.weeklyGoalKm;
+                persistWeeklyGoalLocal();
             }
             renderHistoryView();
             renderSavedRoutesView();

@@ -5,6 +5,11 @@ const STORAGE_MAP_STYLE = 'runlog_carto_style_v1';
 const STORAGE_GOOGLE_CLIENT_ID = 'runlog_google_client_id_v1';
 const STORAGE_AUTO_SYNC = 'runlog_auto_sync_v1';
 const STORAGE_LAST_SYNC = 'runlog_last_sync_v1';
+const STORAGE_WEEKLY_GOAL_KEY = 'runlog_weekly_goal_km_v1';
+const DEFAULT_WEEKLY_GOAL_KM = 21.1;
+
+// Inside appState:
+// weeklyGoalKm: DEFAULT_WEEKLY_GOAL_KM,
 
 const DRIVE_SCOPES = [
     'https://www.googleapis.com/auth/drive.appdata',
@@ -34,6 +39,9 @@ const appState = {
     totalDistanceKm: 0,
     selectedEffort: 'Easy',
     isSheetExpanded: false,
+    effortFilter: 'All',
+    routeCategoryFilter: 'all',
+    routeSortOrder: 'default',
 
     cartoApiKey: '',
     currentMapStyle: 'voyager',
