@@ -60,25 +60,7 @@ CARTO requires an API key on basemap tile requests (`basemaps.cartocdn.com`), an
 * *Tip:* If tiles still show an API key notice after saving, hard-refresh the page or test in a private/incognito window to bypass cached tiles, and verify the key is copied with its exact casing.
 """
 
-
-
-with open("README.md", "w", encoding="utf-8") as f:
-f.write(updated_readme)
-
-with open("runlog-app/README.md", "w", encoding="utf-8") as f:
-f.write(updated_readme)
-
-print("Updated README.md successfully.")
-
-```
-
-```text?code_stdout&code_event_index=1
-Updated README.md successfully.
-
-
-```
-
-Here is the updated `README.md` with step-by-step instructions on how to request and configure a CARTO Basemaps API key for **RunLog**:
+Step-by-step instructions on how to request and configure a CARTO Basemaps API key for **RunLog**:
 
 ```markdown
 # RunLog — Modular Running Tracker
