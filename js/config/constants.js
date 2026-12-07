@@ -7,6 +7,8 @@ const STORAGE_AUTO_SYNC = 'runlog_auto_sync_v1';
 const STORAGE_LAST_SYNC = 'runlog_last_sync_v1';
 const STORAGE_WEEKLY_GOAL_KEY = 'runlog_weekly_goal_km_v1';
 const DEFAULT_WEEKLY_GOAL_KM = 21.1;
+const DEFAULT_CARTO_API_KEY = 'cb1_5m5l_1_9345bd1aa6995b3498d1ec91';
+const DEFAULT_GOOGLE_CLIENT_ID = '253711607040-gncrvffpcdl0qqlc2gj3e557oaof1g55.apps.googleusercontent.com';
 
 // Inside appState:
 // weeklyGoalKm: DEFAULT_WEEKLY_GOAL_KM,
