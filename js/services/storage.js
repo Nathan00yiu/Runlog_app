@@ -288,20 +288,14 @@ function loadStorageData() {
         const rawRuns = localStorage.getItem(STORAGE_RUNS_KEY);
         const rawRoutes = localStorage.getItem(STORAGE_ROUTES_KEY);
 
-        cartoApiKey = (localStorage.getItem(STORAGE_CARTO_KEY) || DEFAULT_CARTO_API_KEY).trim();
-        googleClientId = (localStorage.getItem(STORAGE_GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID).trim();
+        appState.cartoApiKey = (localStorage.getItem(STORAGE_CARTO_KEY) || DEFAULT_CARTO_API_KEY).trim();
+        appState.googleClientId = (localStorage.getItem(STORAGE_GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID).trim();
 
         const savedAutoSync = localStorage.getItem(STORAGE_AUTO_SYNC);
         autoSyncEnabled = savedAutoSync === null ? true : savedAutoSync === 'true';
-        // ... keep the rest of loadStorageData() unchanged
 
-        // Inside loadStorageData():
         const savedGoal = parseFloat(localStorage.getItem(STORAGE_WEEKLY_GOAL_KEY));
         appState.weeklyGoalKm = (!isNaN(savedGoal) && savedGoal > 0) ? savedGoal : DEFAULT_WEEKLY_GOAL_KM;
-
-        function persistWeeklyGoalLocal() {
-            localStorage.setItem(STORAGE_WEEKLY_GOAL_KEY, String(appState.weeklyGoalKm));
-        }
 
         const savedStyle = localStorage.getItem(STORAGE_MAP_STYLE);
         appState.currentMapStyle = CARTO_STYLES[savedStyle] ? savedStyle : 'voyager';
