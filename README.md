@@ -35,7 +35,7 @@ Because Google Sign-In / OAuth requires HTTP/HTTPS (not `file://`), serve the fo
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8080` and add `http://localhost:8080` as an **Authorized JavaScript origin** in your Google Cloud Console Web Client ID.
+Then open `http://localhost:8000` and add `http://localhost:8000` as an **Authorized JavaScript origin** in your Google Cloud Console Web Client ID.
 
 ## Github deploy:
 
