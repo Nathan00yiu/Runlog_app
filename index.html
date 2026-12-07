@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="RunLog">
+    <meta name="theme-color" content="#0F172A">
+    <title>RunLog — Manual Running Tracker</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="js/config/tailwind-config.js"></script>
+
+    <!-- Leaflet.js 1.9.4 CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Google Identity Services (GIS) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <!-- App Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="text-slate-900 antialiased flex flex-col">
+
+    <!-- Toast Banner -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 -translate-y-4 pt-safe">
+        <div class="bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-sm font-medium border border-white/10">
+            <span id="toastIcon" class="text-brand">●</span>
+            <span id="toastMsg">Notification</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: MAP & LOG                                         -->
+    <!-- ========================================================= -->
+    <main id="view-map" class="relative flex-1 w-full h-full overflow-hidden flex flex-col">
+        
+        <!-- Top Floating Header & Controls -->
+        <header class="absolute top-0 left-0 right-0 z-20 px-3 pt-safe pointer-events-none flex flex-col gap-2">
+            <!-- Top Bar: Brand + Routing Mode Toggle + GPS + Settings -->
+            <div class="flex items-center justify-between gap-1.5 pointer-events-auto">
+                <!-- App Pill -->
+                <div id="brandPill" onclick="openMapSettingsModal()" title="Google Account & Sync Status" class="bg-white/95 backdrop-blur-md shadow-md border border-slate-200/80 rounded-full px-3 py-2 flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95">
+                    <div id="cloudStatusDot" class="w-2.5 h-2.5 rounded-full bg-brand animate-pulse" title="Local mode"></div>
+                    <span id="brandTitleText" class="font-bold tracking-tight text-sm text-slate-900">RunLog</span>
+                    <span id="headerAccountChip" class="hidden max-w-[92px] truncate text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600"></span>
+                </div>
+
+                <!-- Routing Mode Segmented Control -->
+                <div id="modeToggleWrap" class="bg-white/95 backdrop-blur-md shadow-md border border-slate-200/80 rounded-full p-1 flex items-center text-xs font-semibold transition-colors">
+                    <button id="modeSnapBtn" onclick="setRoutingMode('snap')" class="px-2.5 py-1.5 rounded-full bg-slate-900 text-white transition-all flex items-center gap-1 min-h-[32px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                        <span>Snap</span>
+                    </button>
+                    <button id="modeFreeBtn" onclick="setRoutingMode('freehand')" class="px-2.5 py-1.5 rounded-full text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1 min-h-[32px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                        <span>Freehand</span>
+                    </button>
+                </div>
+
+                <!-- Right Action Cluster: GPS + Map & Cloud Settings -->
+                <div class="flex items-center gap-1.5">
+                    <!-- Center on My Location Button -->
+                    <button id="gpsBtn" onclick="centerOnUserLocation()" title="Center on My Location" class="w-10 h-10 bg-white/95 backdrop-blur-md shadow-md border border-slate-200/80 rounded-full flex items-center justify-center text-slate-800 active:scale-95 transition-all">
+                        <svg id="gpsIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M2 12h2m16 0h2m-5.636-6.364l-1.414 1.414M7.05 16.95l-1.414 1.414m0-12.728l1.414 1.414m9.9 9.9l1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+                        </svg>
+                    </button>
+
+                    <!-- Map & Google Sync Settings Button -->
+                    <button id="settingsBtn" onclick="openMapSettingsModal()" title="Map & Google Account Sync" class="relative w-10 h-10 bg-white/95 backdrop-blur-md shadow-md border border-slate-200/80 rounded-full flex items-center justify-center text-slate-800 active:scale-95 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <span id="apiKeyStatusDot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Route Action Toolbar (Undo, Loop, Clear, Save Template) -->
+            <div class="flex items-center justify-between gap-1.5 pointer-events-auto overflow-x-auto ios-scroll py-0.5">
+                <div class="flex items-center gap-1.5">
+                    <button id="btnUndo" onclick="undoLastPoint()" disabled class="bg-white/95 backdrop-blur-md shadow-sm border border-slate-200/80 rounded-full px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40 active:scale-95 transition-all flex items-center gap-1.5 min-h-[38px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                        <span>Undo</span>
+                    </button>
+                    <button id="btnLoop" onclick="loopBackToStart()" disabled class="bg-white/95 backdrop-blur-md shadow-sm border border-slate-200/80 rounded-full px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-40 active:scale-95 transition-all flex items-center gap-1.5 min-h-[38px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Loop Start</span>
+                    </button>
+                    <button id="btnClear" onclick="clearRoute()" disabled class="bg-white/95 backdrop-blur-md shadow-sm border border-slate-200/80 rounded-full px-3 py-2 text-xs font-semibold text-rose-600 disabled:opacity-40 active:scale-95 transition-all flex items-center gap-1 min-h-[38px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        <span>Clear</span>
+                    </button>
+                </div>
+
+                <!-- Save as Favorite Route Button -->
+                <button id="btnSaveTemplate" onclick="openSaveTemplateModal()" disabled class="bg-slate-900/95 backdrop-blur-md shadow-sm rounded-full px-3 py-2 text-xs font-semibold text-white disabled:opacity-40 active:scale-95 transition-all flex items-center gap-1.5 min-h-[38px] shrink-0">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <span>Save Route</span>
+                </button>
+            </div>
+
+            <!-- Helper Tap Prompt Pill -->
+            <div id="mapHintPill" class="self-center mt-1 bg-slate-900/80 backdrop-blur-md text-white text-xs font-medium px-3.5 py-1.5 rounded-full shadow-lg transition-opacity duration-300">
+                Tap anywhere on the map to drop your starting point
+            </div>
+        </header>
+
+        <!-- Interactive Map Container -->
+        <div id="map" class="w-full flex-1"></div>
+
+        <!-- Bottom Sheet Drawer: Live Metrics + Run Logger -->
+        <section id="logSheet" class="collapsed absolute left-0 right-0 bottom-0 z-30 bg-white rounded-t-3xl shadow-[0_-8px_30px_rgba(15,23,42,0.14)] border-t border-slate-200/80 flex flex-col max-h-[82vh]" style="padding-bottom: calc(68px + var(--sab));">
+            
+            <!-- Drag / Tap Handle Bar -->
+            <div onclick="toggleLogSheet()" class="w-full pt-2.5 pb-1.5 flex flex-col items-center cursor-pointer active:opacity-70">
+                <div class="w-10 h-1.5 bg-slate-300 rounded-full mb-2"></div>
+                
+                <!-- Live Route Telemetry Bar -->
+                <div class="w-full px-4 flex items-center justify-between gap-2">
+                    <div class="flex items-baseline gap-1.5">
+                        <span id="liveDistance" class="text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">0.00</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">km</span>
+                        <span id="routingSpinner" class="hidden ml-1 w-3.5 h-3.5 border-2 border-brand border-t-transparent rounded-full animate-spin"></span>
+                    </div>
+
+                    <!-- Mini Live Stats (Pace & Calories) -->
+                    <div class="flex items-center gap-3 text-right">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Est. Pace</div>
+                            <div id="livePace" class="text-sm font-bold text-slate-800 tabular-nums">--:-- <span class="text-[10px] font-normal text-slate-400">/km</span></div>
+                        </div>
+                        <div class="h-6 w-[1px] bg-slate-200"></div>
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Est. Cal</div>
+                            <div id="liveCalories" class="text-sm font-bold text-slate-800 tabular-nums">0 <span class="text-[10px] font-normal text-slate-400">kcal</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Expand/Collapse Chevron Button -->
+                    <button type="button" class="ml-1 w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center shadow-md shadow-brand/25 shrink-0">
+                        <svg id="sheetChevron" class="w-5 h-5 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Expandable Run Logging Form -->
+            <div class="px-4 pt-2 pb-4 ios-scroll flex-1 space-y-4">
+                <div class="h-[1px] bg-slate-100 w-full"></div>
+
+                <!-- Route Title & Date -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Run Title</label>
+                        <input id="inputTitle" type="text" placeholder="e.g., Kowloon Promenade Run" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white min-h-[44px]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Date</label>
+                        <input id="inputDate" type="date" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white min-h-[44px]">
+                    </div>
+                </div>
+
+                <!-- Duration Inputs + Quick Chips -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Duration</label>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="setPresetDuration(20)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95">20m</button>
+                            <button type="button" onclick="setPresetDuration(30)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95">30m</button>
+                            <button type="button" onclick="setPresetDuration(45)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95">45m</button>
+                            <button type="button" onclick="setPresetDuration(60)" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95">1h</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="relative">
+                            <input id="inputMins" type="number" inputmode="numeric" min="0" max="999" value="30" oninput="recalculateMetrics()" class="w-full px-3.5 py-2.5 pr-12 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white min-h-[44px]">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">MIN</span>
+                        </div>
+                        <div class="relative">
+                            <input id="inputSecs" type="number" inputmode="numeric" min="0" max="59" value="0" oninput="recalculateMetrics()" class="w-full px-3.5 py-2.5 pr-12 bg-slate-50 border border-slate-200 rounded-xl text-base font-bold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white min-h-[44px]">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">SEC</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Calculated Pace & Speed Banner -->
+                <div class="bg-slate-900 text-white rounded-2xl p-3.5 flex items-center justify-around">
+                    <div class="text-center">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avg Pace</div>
+                        <div id="calcPaceDisplay" class="text-xl font-extrabold text-brand tabular-nums mt-0.5">--:-- <span class="text-xs font-medium text-slate-300">/km</span></div>
+                    </div>
+                    <div class="h-8 w-[1px] bg-slate-700"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avg Speed</div>
+                        <div id="calcSpeedDisplay" class="text-xl font-extrabold text-white tabular-nums mt-0.5">0.0 <span class="text-xs font-medium text-slate-300">km/h</span></div>
+                    </div>
+                    <div class="h-8 w-[1px] bg-slate-700"></div>
+                    <div class="text-center">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Burn</div>
+                        <div id="calcCalDisplay" class="text-xl font-extrabold text-emerald-400 tabular-nums mt-0.5">0 <span class="text-xs font-medium text-slate-300">kcal</span></div>
+                    </div>
+                </div>
+
+                <!-- Effort / RPE Selector -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Perceived Effort</label>
+                    <div class="grid grid-cols-3 gap-2" id="effortSelector">
+                        <button type="button" onclick="selectEffort('Easy')" data-effort="Easy" class="effort-btn py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-700 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]">
+                            <span>🌿</span> Easy
+                        </button>
+                        <button type="button" onclick="selectEffort('Tempo')" data-effort="Tempo" class="effort-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]">
+                            <span>⚡</span> Tempo
+                        </button>
+                        <button type="button" onclick="selectEffort('Hard')" data-effort="Hard" class="effort-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 min-h-[44px]">
+                            <span>🔥</span> Hard
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Notes (Optional)</label>
+                    <textarea id="inputNotes" rows="2" placeholder="How did your legs feel? Weather, hydration..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white"></textarea>
+                </div>
+
+                <!-- Save Run CTA -->
+                <button type="button" onclick="saveRun()" class="w-full py-3.5 px-5 bg-brand hover:bg-brand-hover active:scale-[0.99] text-white font-bold text-base rounded-2xl shadow-lg shadow-brand/30 transition-all flex items-center justify-center gap-2 min-h-[52px]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                    <span>Save Run to Log</span>
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: HISTORY & STATS                                   -->
+    <!-- ========================================================= -->
+    <main id="view-history" class="hidden flex-1 w-full h-full ios-scroll bg-slate-50 pt-safe" style="padding-bottom: calc(84px + var(--sab));">
+        <div class="max-w-xl mx-auto px-4 pt-3 space-y-5">
+            
+            <!-- Header -->
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Activity & Stats</h1>
+                    <p id="historyCloudSubtext" class="text-xs font-medium text-slate-500">Local storage • Sign in for auto Google Drive sync</p>
+                </div>
+                <!-- Cloud Sync & JSON Backup Buttons -->
+                <div class="flex items-center gap-1.5">
+                    <button id="historySyncBtn" onclick="triggerGoogleSyncFromUI()" title="Sync with Google Drive" class="px-3 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold shadow-sm active:scale-95 flex items-center gap-1.5 min-h-[40px]">
+                        <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                        <span id="historySyncBtnText">Google Sync</span>
+                    </button>
+                    <button onclick="exportData()" title="Export JSON Backup" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm active:scale-95 flex items-center gap-1 min-h-[40px]">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    </button>
+                    <label title="Import JSON Backup" class="px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 shadow-sm active:scale-95 flex items-center gap-1 min-h-[40px] cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        <input type="file" id="importFile" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Summary KPI Grid -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 shadow-sm">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Dist</div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statTotalDist" class="text-xl font-extrabold text-slate-900 tabular-nums">0.0</span>
+                        <span class="text-xs font-bold text-slate-400">km</span>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 shadow-sm">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Runs</div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statTotalRuns" class="text-xl font-extrabold text-slate-900 tabular-nums">0</span>
+                        <span class="text-xs font-bold text-slate-400">runs</span>
+                    </div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200/70 shadow-sm">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Avg Pace</div>
+                    <div class="mt-1 flex items-baseline gap-1">
+                        <span id="statAvgPace" class="text-xl font-extrabold text-brand tabular-nums">--:--</span>
+                        <span class="text-[10px] font-bold text-slate-400">/km</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weekly Distance Chart & Half-Marathon Goal Progress -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/70 shadow-sm space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">Last 7 Days Activity</h2>
+                        <p id="weeklySubtotalText" class="text-xs text-slate-500">0.00 km logged this week</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-brand-light text-brand text-xs font-bold">Goal: 21.1 km</span>
+                </div>
+
+                <!-- 7-Day Bar Chart -->
+                <div id="weeklyChart" class="grid grid-cols-7 gap-2 items-end h-28 pt-4 px-1"></div>
+
+                <!-- Weekly Goal Progress Bar -->
+                <div>
+                    <div class="flex justify-between text-xs font-semibold mb-1.5">
+                        <span class="text-slate-600">Weekly Half-Marathon Volume</span>
+                        <span id="goalPercentText" class="text-brand font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="goalProgressBar" class="h-full bg-brand rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Run History Feed -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Logged Runs</h2>
+                    <span id="sampleBadge" class="hidden text-[11px] font-medium text-slate-400">Includes sample runs</span>
+                </div>
+                <div id="runsList" class="space-y-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: SAVED ROUTES                                      -->
+    <!-- ========================================================= -->
+    <main id="view-routes" class="hidden flex-1 w-full h-full ios-scroll bg-slate-50 pt-safe" style="padding-bottom: calc(84px + var(--sab));">
+        <div class="max-w-xl mx-auto px-4 pt-3 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Saved Routes</h1>
+                    <p class="text-xs font-medium text-slate-500">Tap a route to load it onto the map</p>
+                </div>
+                <button onclick="switchTab('map')" class="px-3.5 py-2 bg-brand text-white rounded-xl text-xs font-bold shadow-sm active:scale-95 min-h-[40px]">
+                    + Draw New
+                </button>
+            </div>
+
+            <div id="savedRoutesList" class="space-y-3"></div>
+        </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- BOTTOM TAB BAR (iOS STYLE)                                -->
+    <!-- ========================================================= -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 bottom-nav-height flex items-center justify-around px-2">
+        <button onclick="switchTab('map')" id="tab-map" class="tab-btn flex-1 flex flex-col items-center justify-center py-1.5 text-brand min-h-[48px]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+            </svg>
+            <span class="text-[11px] font-bold mt-0.5">Map & Log</span>
+        </button>
+
+        <button onclick="switchTab('history')" id="tab-history" class="tab-btn flex-1 flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-700 min-h-[48px]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            <span class="text-[11px] font-bold mt-0.5">History & Stats</span>
+        </button>
+
+        <button onclick="switchTab('routes')" id="tab-routes" class="tab-btn flex-1 flex flex-col items-center justify-center py-1.5 text-slate-400 hover:text-slate-700 min-h-[48px]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+            </svg>
+            <span class="text-[11px] font-bold mt-0.5">Saved Routes</span>
+        </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: RUN DETAIL & MINI-MAP                            -->
+    <!-- ========================================================= -->
+    <div id="runDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh] pb-safe">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <span id="modalRunDate" class="text-xs font-bold uppercase tracking-wider text-brand">DATE</span>
+                    <h3 id="modalRunTitle" class="text-lg font-extrabold text-slate-900">Run Title</h3>
+                </div>
+                <button onclick="closeRunDetailModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+            </div>
+
+            <div class="ios-scroll p-5 space-y-4">
+                <div class="w-full h-52 rounded-2xl overflow-hidden border border-slate-200 relative bg-slate-100">
+                    <div id="detailMiniMap" class="w-full h-full"></div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70 text-center">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Distance</div>
+                        <div id="modalRunDist" class="text-lg font-extrabold text-slate-900 tabular-nums">0.00 km</div>
+                    </div>
+                    <div class="border-x border-slate-200">
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Duration</div>
+                        <div id="modalRunDur" class="text-lg font-extrabold text-slate-900 tabular-nums">00:00</div>
+                    </div>
+                    <div>
+                        <div class="text-[10px] font-bold uppercase text-slate-400">Avg Pace</div>
+                        <div id="modalRunPace" class="text-lg font-extrabold text-brand tabular-nums">0:00 /km</div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between text-xs font-semibold text-slate-600 px-1">
+                    <span id="modalRunEffort">Effort: Tempo</span>
+                    <span id="modalRunCal">Est. Burn: 320 kcal</span>
+                </div>
+
+                <div id="modalRunNotesWrap" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/60">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Notes</div>
+                    <p id="modalRunNotes" class="text-sm text-slate-700 leading-relaxed"></p>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5 pt-1">
+                    <button id="modalDeleteBtn" class="col-span-1 py-3 px-3 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs hover:bg-rose-100 active:scale-95 min-h-[46px]">
+                        Delete
+                    </button>
+                    <button id="modalLoadRouteBtn" class="col-span-2 py-3 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 active:scale-95 flex items-center justify-center gap-1.5 min-h-[46px]">
+                        <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>Run This Route Again</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: SAVE ROUTE TEMPLATE                              -->
+    <!-- ========================================================= -->
+    <div id="saveTemplateModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Save Route Template</h3>
+                <button onclick="closeSaveTemplateModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+            </div>
+            <p class="text-xs text-slate-500">Save this <strong id="templateDistPreview" class="text-slate-800">0.00 km</strong> path so you can quickly load and log it again anytime.</p>
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Route Name</label>
+                <input id="templateNameInput" type="text" placeholder="e.g., Victoria Harbour 5K Loop" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand min-h-[44px]">
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="closeSaveTemplateModal()" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs min-h-[44px]">Cancel</button>
+                <button onclick="confirmSaveTemplate()" class="flex-1 py-3 rounded-xl bg-brand text-white font-bold text-xs shadow-md shadow-brand/25 min-h-[44px]">Save Route</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: CARTO BASEMAP & GOOGLE ACCOUNT SYNC SETTINGS     -->
+    <!-- ========================================================= -->
+    <div id="mapSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl flex flex-col max-h-[88vh] pb-safe">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 shrink-0">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">Account, Sync & Map</h3>
+                    <p class="text-xs text-slate-500">Google Drive auto-sync, sign-out & CARTO basemap</p>
+                </div>
+                <button onclick="closeMapSettingsModal()" class="w-9 h-9 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center font-bold active:scale-95">✕</button>
+            </div>
+
+            <div class="ios-scroll py-4 space-y-5 flex-1">
+                <!-- SECTION A: GOOGLE ACCOUNT & AUTO-SYNC -->
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="text-base">☁️</span>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Google Account & Auto-Sync</span>
+                        </div>
+                        <span id="googleConnectionBadge" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold">Signed Out</span>
+                    </div>
+
+                    <div id="googleProfileCard" class="hidden bg-white p-3 rounded-xl border border-emerald-200/80 flex items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img id="googleAvatarImg" src="" alt="Google Avatar" class="hidden w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
+                            <div id="googleAvatarFallback" class="w-9 h-9 rounded-full bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">G</div>
+                            <div class="min-w-0">
+                                <div id="googleUserName" class="text-xs font-extrabold text-slate-900 truncate">Google User</div>
+                                <div id="googleUserEmail" class="text-[11px] text-slate-500 truncate">Auto-sync enabled</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="logoutGoogleAccount()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs shrink-0 active:scale-95">
+                            Log Out
+                        </button>
+                    </div>
+
+                    <label class="flex items-center justify-between gap-3 bg-white px-3 py-2.5 rounded-xl border border-slate-200/70 cursor-pointer">
+                        <div>
+                            <div class="text-xs font-bold text-slate-800">Auto-Update Google Drive</div>
+                            <div class="text-[11px] text-slate-500">Automatically save runs & routes to <code class="text-slate-700">appDataFolder</code></div>
+                        </div>
+                        <input id="autoSyncCheckbox" type="checkbox" checked onchange="toggleAutoSyncSetting(this.checked)" class="w-4 h-4 accent-brand rounded cursor-pointer">
+                    </label>
+
+                    <div class="space-y-1.5">
+                        <label for="googleClientIdInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Google OAuth 2.0 Web Client ID</label>
+                        <div class="relative flex items-center">
+                            <input id="googleClientIdInput" type="password" autocomplete="off" spellcheck="false" placeholder="123456-abc...apps.googleusercontent.com" class="w-full pl-3 pr-16 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand min-h-[40px]">
+                            <button type="button" onclick="toggleGoogleClientIdVisibility()" id="toggleGoogleIdVisBtn" class="absolute right-2 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-700">
+                                Show
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 leading-snug">
+                            Authorized origin: <code id="currentOriginLabel" class="text-slate-700 font-semibold"></code>
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-2 pt-0.5">
+                        <button type="button" onclick="connectAndSyncGoogleDrive()" id="googleConnectBtn" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-95 min-h-[42px]">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24">
+                                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+                                <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+                                <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.4 7.4 23 12 23z"/>
+                            </svg>
+                            <span id="googleConnectBtnLabel">Log in with Google</span>
+                        </button>
+                        <button type="button" onclick="pullFromGoogleDrive()" id="googlePullBtn" title="Pull latest records from Google Drive" class="hidden py-2.5 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-xs active:scale-95 min-h-[42px]">
+                            Pull Cloud
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECTION B: CARTO BASEMAP STYLE SELECTOR -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Basemap Theme</label>
+                    <div class="grid grid-cols-3 gap-2.5" id="basemapStyleGrid">
+                        <button type="button" onclick="selectBasemapStyle('voyager')" data-style="voyager" class="style-card p-2.5 rounded-2xl border-2 border-brand bg-brand-light/40 text-left transition-all flex flex-col gap-1.5">
+                            <div class="w-full h-10 rounded-xl bg-gradient-to-br from-[#F4F1EA] via-[#E6EFE9] to-[#CBE0F5] border border-slate-200 flex items-center justify-center">
+                                <span class="w-4 h-1.5 rounded-full bg-brand"></span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-900">Voyager</div>
+                                <div class="text-[10px] text-slate-500">Color Streets</div>
+                            </div>
+                        </button>
+
+                        <button type="button" onclick="selectBasemapStyle('positron')" data-style="positron" class="style-card p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-left transition-all flex flex-col gap-1.5">
+                            <div class="w-full h-10 rounded-xl bg-gradient-to-br from-[#FFFFFF] via-[#F1F5F9] to-[#E2E8F0] border border-slate-200 flex items-center justify-center">
+                                <span class="w-4 h-1.5 rounded-full bg-brand"></span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-900">Positron</div>
+                                <div class="text-[10px] text-slate-500">Minimal Light</div>
+                            </div>
+                        </button>
+
+                        <button type="button" onclick="selectBasemapStyle('dark_matter')" data-style="dark_matter" class="style-card p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-left transition-all flex flex-col gap-1.5">
+                            <div class="w-full h-10 rounded-xl bg-gradient-to-br from-[#0F172A] via-[#1E293B] to-[#334155] border border-slate-700 flex items-center justify-center">
+                                <span class="w-4 h-1.5 rounded-full bg-brand"></span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-extrabold text-slate-900">Dark Matter</div>
+                                <div class="text-[10px] text-slate-500">Night Run</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SECTION C: CARTO API KEY INPUT -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="cartoApiKeyInput" class="block text-xs font-bold uppercase tracking-wider text-slate-500">CARTO Basemaps API Key</label>
+                        <span id="keyStoredBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">● Active in Browser</span>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input id="cartoApiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your CARTO API key here..." class="w-full pl-3.5 pr-20 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand focus:bg-white min-h-[44px]">
+                        <button type="button" onclick="toggleApiKeyVisibility()" id="toggleKeyVisBtn" class="absolute right-2 px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-200 text-[11px] font-bold text-slate-700">
+                            Show
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-3 border-t border-slate-100 shrink-0">
+                <button type="button" onclick="clearCartoApiKey()" class="py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs active:scale-95 min-h-[46px]">
+                    Clear Keys
+                </button>
+                <button type="button" onclick="saveMapSettings()" class="flex-1 py-3 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs shadow-md shadow-brand/25 active:scale-95 min-h-[46px]">
+                    Save & Apply Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modular Scripts (Ordered by Dependency) -->
+    <script src="js/config/constants.js"></script>
+    <script src="js/services/storage.js"></script>
+    <script src="js/services/google-drive.js"></script>
+    <script src="js/services/routing.js"></script>
+    <script src="js/ui/toast.js"></script>
+    <script src="js/ui/map-view.js"></script>
+    <script src="js/ui/history-view.js"></script>
+    <script src="js/ui/routes-view.js"></script>
+    <script src="js/ui/settings-modal.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
