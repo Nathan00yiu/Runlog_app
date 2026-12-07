@@ -36,3 +36,7 @@ python -m http.server 8000
 ```
 
 Then open `http://localhost:8080` and add `http://localhost:8080` as an **Authorized JavaScript origin** in your Google Cloud Console Web Client ID.
+
+## Github deploy:
+
+https://nathan00yiu.github.io/Runlog_app/
