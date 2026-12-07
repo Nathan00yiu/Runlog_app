@@ -16,16 +16,24 @@ function initGoogleTokenClient() {
                 return;
             }
             appState.googleAccessToken = tokenResponse.access_token;
+
+            // Save token + expiry so reloading the page stays logged in and auto-pulls
+            const expiresInMs = (Number(tokenResponse.expires_in) || 3500) * 1000;
+            localStorage.setItem('runlog_google_token_v1', tokenResponse.access_token);
+            localStorage.setItem('runlog_google_token_exp_v1', String(Date.now() + expiresInMs));
+
             await fetchGoogleUserProfile();
             updateGoogleSyncUI();
 
             if (appState.pendingSyncAction === 'push') {
                 await pushBackupToGoogleDrive(true);
-            } else if (appState.pendingSyncAction === 'pull') {
-                await pullBackupFromGoogleDrive(true);
             } else {
-                await syncMergeWithGoogleDrive(true);
+                // Default to pulling the newest records from Google Drive on login
+                await pullBackupFromGoogleDrive(true);
             }
+
+            // Reset pendingSyncAction so future logins always default to pulling newest data
+            appState.pendingSyncAction = 'pull';
         }
     });
     return true;
@@ -82,6 +90,8 @@ function logoutGoogleAccount() {
     appState.googleUserProfile = null;
     appState.isSyncingDrive = false;
     localStorage.removeItem(STORAGE_LAST_SYNC);
+    localStorage.removeItem('runlog_google_token_v1');
+    localStorage.removeItem('runlog_google_token_exp_v1');
 
     if (tokenToRevoke && window.google && google.accounts && google.accounts.oauth2 && google.accounts.oauth2.revoke) {
         try {

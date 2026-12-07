@@ -30,7 +30,7 @@ function switchTab(tabName) {
     }
 }
 
-window.onload = function () {
+window.onload = async function () {
     initDefaultDate();
     loadStorageData();
     initMainMap();
@@ -43,4 +43,14 @@ window.onload = function () {
 
     const originEl = document.getElementById('currentOriginLabel');
     if (originEl) originEl.textContent = window.location.origin;
+
+    // Auto-restore session and pull newest Drive records on page load
+    const savedToken = localStorage.getItem('runlog_google_token_v1');
+    const savedExp = Number(localStorage.getItem('runlog_google_token_exp_v1') || 0);
+    if (savedToken && Date.now() < savedExp - 60000) {
+        appState.googleAccessToken = savedToken;
+        await fetchGoogleUserProfile();
+        updateGoogleSyncUI();
+        await pullBackupFromGoogleDrive(true);
+    }
 };
